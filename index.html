@@ -1121,7 +1121,17 @@ function bind(){
  document.querySelectorAll("[data-delete]").forEach(b=>b.addEventListener("click",e=>{e.stopPropagation();data.tasks=data.tasks.filter(t=>t.id!==b.dataset.delete);save();render()}));
  document.querySelectorAll("[data-taskrow]").forEach(el=>el.addEventListener("click",e=>{if(e.target.closest("button"))return;form(selectedDays,el.dataset.taskrow)}));
  $("deleteAccount")?.addEventListener("click",()=>{if(confirm("Excluir esta conta e todas as pendências dela?")){data.accounts=data.accounts.filter(a=>a.id!==selected);data.tasks=data.tasks.filter(t=>t.accountId!==selected);save();selected=null;render()}});
- $("clearMonth")?.addEventListener("click",()=>{const accs=data.accounts.filter(a=>a.companyId===company);if(!accs.length)return;const co=data.companies.find(x=>x.id===company);if(confirm("Apagar TODAS as pendências das contas de \""+(co?.name||"")+"\"? Essa ação não pode ser desfeita.")){const ids=accs.map(a=>a.id);data.tasks=data.tasks.filter(t=>!ids.includes(t.accountId));save();render()}});
+ $("clearMonth")?.addEventListener("click",()=>{
+  const accs=data.accounts.filter(a=>a.companyId===company);const co=data.companies.find(x=>x.id===company);if(!co)return;
+  if(!confirm("Virada de mês em \""+(co.name||"")+"\":\n\n• apagar TODAS as pendências das contas\n• desmarcar todos os dias concluídos\n• retirar todas as folgas / feriados\n\nEssa ação não pode ser desfeita. Continuar?"))return;
+  const ids=accs.map(a=>a.id);
+  data.tasks=data.tasks.filter(t=>!ids.includes(t.accountId));
+  co.offDays=[];
+  /* dias que o Drive já verificou não são marcados de novo depois da virada */
+  const info=driveCompanyInfo(company), skip=(info&&info.dias&&driveData)?Object.keys(info.dias).map(d=>driveData.mes+"-"+String(d).padStart(2,"0")):[];
+  accs.forEach(a=>{a.doneDays=[];a.driveAuto=[];a.driveSkip=skip.slice()});
+  selectedDays=[];save();render();
+ });
  $("editName")?.addEventListener("click",()=>editAccount("name"));
  $("editBank")?.addEventListener("click",()=>editAccount("bank"));
  $("editDriveKey")?.addEventListener("click",()=>editAccount("driveKey"));
