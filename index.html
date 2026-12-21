@@ -262,8 +262,13 @@ const docRef = db.collection("controle-contas").doc("dados");
 const driveDocRef = db.collection("controle-contas").doc("drive");
 /* Opcional: URL do Apps Script implantado como App da Web (termina em /exec).
    Deixe vazio para não mostrar o botão "Verificar agora". */
-/* Históricos no nome do PDF que também contam como OK (maiúsculas, acentos, espaços e _ não importam) */
-const OK_HISTORICOS = ["sem movimentação", "sem movimento", "protheus"];
+/* Regras pelo nome do PDF (maiúsculas, acentos, espaços e _ não importam) */
+/* Contam como OK: */
+const OK_HISTORICOS = ["sem movimentação", "sem movimento"];
+/* Contam como SEM OK, mesmo tendo "ok" no nome: */
+const SEM_OK_HISTORICOS = ["pg ok", "pagar ok"];
+/* Não entram na verificação; só aparecem ao clicar no dia: */
+const IGNORAR_HISTORICOS = ["protheus"];
 const DRIVE_REFRESH_URL = "https://script.google.com/a/macros/frutasdocemel.com.br/s/AKfycbysaMdqoBV6oqj7NCjEzSEMzjShR5uAShvE1ZZ8dUdrjt73tMVmi14__3jPBmkNjDdn/exec";
 /* ============================================ */
 
@@ -391,9 +396,12 @@ let driveData=null, driveRefreshing=false;
 driveDocRef.onSnapshot(snap=>{
  try{ driveData=snap.exists&&snap.data().json?JSON.parse(snap.data().json):null; }catch(e){ driveData=null; }
  if(driveData&&driveData.empresas){
-  const terms=OK_HISTORICOS.map(normKey).filter(Boolean);
+  const ok=OK_HISTORICOS.map(normKey).filter(Boolean), semOk=SEM_OK_HISTORICOS.map(normKey).filter(Boolean), ign=IGNORAR_HISTORICOS.map(normKey).filter(Boolean);
   Object.values(driveData.empresas).forEach(emp=>Object.values(emp.dias||{}).forEach(d=>(d.arquivos||[]).forEach(f=>{
-   if(!f.ok&&terms.some(t=>normKey(f.arquivo).includes(t))) f.ok=true;
+   const n=normKey(f.arquivo);
+   f.ignorar=ign.some(t=>n.includes(t));
+   if(!f.ok&&ok.some(t=>n.includes(t))) f.ok=true;
+   if(semOk.some(t=>n.includes(t))) f.ok=false;
   })));
  }
  driveRefreshing=false;
@@ -415,16 +423,24 @@ function accountKeys(a){
  const toks=(String(a.name||"")+" "+String(a.bank||"")).match(/[0-9][0-9a-z\-]*/gi)||[];
  return toks.map(normKey).filter(Boolean);
 }
-function fileMatches(a,f){const keys=accountKeys(a);return keys.length>0&&keys.includes(normKey(f.chave))}
+/* Bate pelo código exato; se nenhuma conta da empresa bater exato, aceita o código do PDF
+   com o dígito verificador no final (ex.: PDF 130053022 → conta 13005302) */
+function fileMatchesExact(a,f){return accountKeys(a).includes(normKey(f.chave))}
+function fileMatchesNoDigit(a,f){const k=normKey(f.chave);return k.length>3&&accountKeys(a).includes(k.slice(0,-1))}
+function fileMatches(a,f){
+ if(fileMatchesExact(a,f))return true;
+ if(!fileMatchesNoDigit(a,f))return false;
+ return !data.accounts.some(b=>b.id!==a.id&&b.companyId===a.companyId&&fileMatchesExact(b,f));
+}
 function driveFilesFor(a,day,info){
  info=info||driveCompanyInfo(a.companyId); if(!info||!info.dias)return null;
  const d=info.dias[day]; if(!d)return null;
  return d.arquivos.filter(f=>fileMatches(a,f));
 }
-/* Por dia: "ok" se algum PDF da conta tem ok, "pend" se tem PDF e nenhum com ok */
+/* Por dia: "ok" se todos os PDFs da conta (fora os ignorados, ex.: Protheus) têm ok; "pend" se algum está sem ok */
 function driveDayStatus(a,day,info){
- const fs=driveFilesFor(a,day,info); if(!fs||!fs.length)return null;
- return fs.some(f=>f.ok)?"ok":"pend";
+ const fs=(driveFilesFor(a,day,info)||[]).filter(f=>!f.ignorar); if(!fs.length)return null;
+ return fs.every(f=>f.ok)?"ok":"pend";
 }
 function driveSummary(a){
  const info=driveCompanyInfo(a.companyId); if(!info)return null;
@@ -446,7 +462,8 @@ function driveRefresh(){
  setTimeout(()=>{if(driveRefreshing){driveRefreshing=false;render()}},90000);
 }
 function driveFileRow(f,extra){
- return `<div class="drvrow"><span class="drvtag ${f.ok?"ok":"pend"}">${f.ok?"OK":"SEM OK"}</span><a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.arquivo)}</a>${extra?`<span class="drvobs">${extra}</span>`:""}</div>`;
+ const tag=f.ignorar?`<span class="drvtag" style="background:var(--surface);color:var(--ink-soft);border:1px solid var(--line)">PROTHEUS</span>`:`<span class="drvtag ${f.ok?"ok":"pend"}">${f.ok?"OK":"SEM OK"}</span>`;
+ return `<div class="drvrow">${tag}<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.arquivo)}</a>${extra?`<span class="drvobs">${extra}</span>`:""}</div>`;
 }
 function driveCompanyBox(coId){
  const accounts=data.accounts.filter(a=>a.companyId===coId);
@@ -459,9 +476,10 @@ function driveCompanyBox(coId){
  const pendRows=[], loose=[];
  Object.keys(info.dias||{}).map(Number).sort((x,y)=>x-y).forEach(d=>{
   info.dias[d].arquivos.forEach(f=>{
+   if(f.ignorar) return;
    const acc=accounts.find(a=>fileMatches(a,f));
    if(!acc) loose.push({d,f});
-   else if(!f.ok && !driveFilesFor(acc,d,info).some(x=>x.ok)) pendRows.push({d,f,acc});
+   else if(!f.ok) pendRows.push({d,f,acc});
   });
  });
  const pendHtml=pendRows.length?pendRows.map(r=>driveFileRow(r.f,`dia ${r.d} · ${esc(r.acc.name)}`)).join(""):'<div class="meta" style="padding:6px 2px">Nenhum PDF sem ok neste mês. ✓</div>';
