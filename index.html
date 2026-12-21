@@ -212,6 +212,27 @@ button{cursor:pointer}
 .mysectitle{font-family:'Source Serif 4',Georgia,serif;font-size:17px;font-weight:700;margin-bottom:10px;color:var(--navy-deep)}
 .mybox{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
 
+/* ---------- Verificação no Drive ---------- */
+.drvline{font-size:11px;font-family:'IBM Plex Mono',monospace;margin-top:5px;display:flex;align-items:center;gap:6px}
+.drvline.pend{color:var(--burgundy)}
+.drvline.ok{color:var(--green)}
+.drvline.none{color:var(--ink-soft)}
+.drvdot{width:7px;height:7px;border-radius:50%;background:currentColor;flex:0 0 auto}
+.day.drvok{border-top:3px solid var(--green)}
+.day.drvpend{border-top:3px solid var(--burgundy)}
+.drvbox{margin-top:26px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow)}
+.drvhead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.drvtitle{font-family:'Source Serif 4',Georgia,serif;font-size:17px;font-weight:700;color:var(--navy-deep)}
+.drvrow{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--radius-sm);background:var(--surface-2);margin-bottom:6px;font-size:13px}
+.drvrow a{color:var(--navy);text-decoration:none;font-weight:600}
+.drvrow a:hover{text-decoration:underline}
+.drvtag{font-family:'IBM Plex Mono',monospace;font-size:10px;padding:2px 7px;border-radius:4px;white-space:nowrap}
+.drvtag.pend{background:var(--burgundy-tint);color:var(--burgundy)}
+.drvtag.ok{background:var(--green-tint);color:var(--green)}
+.drvobs{color:var(--ink-soft);font-size:12px}
+.drvbtn{border:1px solid var(--line);background:var(--surface);color:var(--navy);border-radius:var(--radius-sm);padding:7px 12px;font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.02em}
+.drvbtn:hover{border-color:var(--navy);background:var(--navy-tint)}
+
 @media(max-width:700px){.days{grid-template-columns:repeat(4,minmax(58px,1fr))}.header{padding:14px 18px}.tabs,.main{padding-left:18px;padding-right:18px}.panel{padding:18px}}
 @media(max-width:480px){.days{grid-template-columns:repeat(3,minmax(58px,1fr))}.row{flex-direction:column}.row .value{flex:auto}}
 @media(max-width:800px){.kanbanWrap{grid-template-columns:1fr}}
@@ -237,6 +258,11 @@ const firebaseConfig = {
 firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
 const docRef = db.collection("controle-contas").doc("dados");
+/* Status dos extratos no Drive, gravado pelo Google Apps Script */
+const driveDocRef = db.collection("controle-contas").doc("drive");
+/* Opcional: URL do Apps Script implantado como App da Web (termina em /exec).
+   Deixe vazio para não mostrar o botão "Verificar agora". */
+const DRIVE_REFRESH_URL = "";
 /* ============================================ */
 
 const COLORS=[["#E6EAF1","#152540"],["#F1E7CD","#7A5D1E"],["#E2EEE7","#1C6B4A"],["#F1E1DE","#7A3030"],["#E9E5D8","#4A4636"]];
@@ -358,6 +384,80 @@ docRef.onSnapshot(snap=>{
  connError=true;
  render();
 });
+/* ---------- Verificação dos extratos no Drive ---------- */
+let driveData=null, driveRefreshing=false;
+driveDocRef.onSnapshot(snap=>{
+ try{ driveData=snap.exists&&snap.data().json?JSON.parse(snap.data().json):null; }catch(e){ driveData=null; }
+ driveRefreshing=false;
+ if(data) render();
+}, err=>console.error("Erro ao ler status do Drive:",err));
+
+const normKey=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^0-9a-z]/g,"");
+function curYM(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")}
+function driveCompanyInfo(coId){
+ if(!driveData||driveData.mes!==curYM()||!driveData.empresas)return null;
+ const co=data.companies.find(c=>c.id===coId); if(!co)return null;
+ const n=normKey(co.name);
+ const k=Object.keys(driveData.empresas).find(x=>normKey(x)===n)||Object.keys(driveData.empresas).find(x=>n.includes(normKey(x))||normKey(x).includes(n));
+ return k?driveData.empresas[k]:null;
+}
+/* Códigos da conta usados para achar os PDFs: o campo "Código no Drive" ou os números do nome/banco */
+function accountKeys(a){
+ if(a.driveKey&&a.driveKey.trim()) return a.driveKey.split(/[,;\s]+/).map(normKey).filter(Boolean);
+ const toks=(String(a.name||"")+" "+String(a.bank||"")).match(/[0-9][0-9a-z\-]*/gi)||[];
+ return toks.map(normKey).filter(Boolean);
+}
+function fileMatches(a,f){const keys=accountKeys(a);return keys.length>0&&keys.includes(normKey(f.chave))}
+function driveFilesFor(a,day,info){
+ info=info||driveCompanyInfo(a.companyId); if(!info||!info.dias)return null;
+ const d=info.dias[day]; if(!d)return null;
+ return d.arquivos.filter(f=>fileMatches(a,f));
+}
+/* Por dia: "ok" se algum PDF da conta tem ok, "pend" se tem PDF e nenhum com ok */
+function driveDayStatus(a,day,info){
+ const fs=driveFilesFor(a,day,info); if(!fs||!fs.length)return null;
+ return fs.some(f=>f.ok)?"ok":"pend";
+}
+function driveSummary(a){
+ const info=driveCompanyInfo(a.companyId); if(!info)return null;
+ const pend=[], ok=[];
+ Object.keys(info.dias||{}).map(Number).sort((x,y)=>x-y).forEach(d=>{const s=driveDayStatus(a,d,info);if(s==="pend")pend.push(d);else if(s==="ok")ok.push(d)});
+ return {pend,ok};
+}
+function driveAgo(){
+ if(!driveData||!driveData.atualizadoEm)return "";
+ const min=Math.round((Date.now()-new Date(driveData.atualizadoEm).getTime())/60000);
+ return min<1?"agora há pouco":(min<60?"há "+min+" min":"às "+new Date(driveData.atualizadoEm).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}));
+}
+function driveRefresh(){
+ if(!DRIVE_REFRESH_URL||driveRefreshing)return;
+ driveRefreshing=true; render();
+ fetch(DRIVE_REFRESH_URL,{mode:"no-cors"}).catch(()=>{}).finally(()=>setTimeout(()=>{if(driveRefreshing){driveRefreshing=false;render()}},60000));
+}
+function driveFileRow(f,extra){
+ return `<div class="drvrow"><span class="drvtag ${f.ok?"ok":"pend"}">${f.ok?"OK":"SEM OK"}</span><a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.arquivo)}</a>${extra?`<span class="drvobs">${extra}</span>`:""}</div>`;
+}
+function driveCompanyBox(coId){
+ const accounts=data.accounts.filter(a=>a.companyId===coId);
+ const btn=DRIVE_REFRESH_URL?`<button class="drvbtn" id="driveRefresh">${driveRefreshing?"Verificando…":"↻ Verificar agora"}</button>`:"";
+ if(!driveData) return `<div class="drvbox"><div class="drvhead"><div class="drvtitle">Extratos no Drive</div>${btn}</div><div class="meta">Ainda não há verificação do Drive. Instale o script do Google (Codigo-Apps-Script.gs) para ativar.</div></div>`;
+ const info=driveCompanyInfo(coId);
+ const when=`<span class="meta">Verificado ${esc(driveAgo())}</span>`;
+ if(!info) return `<div class="drvbox"><div class="drvhead"><div class="drvtitle">Extratos no Drive</div><div style="display:flex;gap:10px;align-items:center">${when}${btn}</div></div><div class="meta">${driveData.mes!==curYM()?"A última verificação é de outro mês. Aguarde a próxima rodada do script.":"Esta empresa não está configurada no script do Drive."}</div></div>`;
+ if(info.erro) return `<div class="drvbox"><div class="drvhead"><div class="drvtitle">Extratos no Drive</div><div style="display:flex;gap:10px;align-items:center">${when}${btn}</div></div><div class="meta" style="color:var(--burgundy)">Erro ao ler a pasta: ${esc(info.erro)}</div></div>`;
+ const pendRows=[], loose=[];
+ Object.keys(info.dias||{}).map(Number).sort((x,y)=>x-y).forEach(d=>{
+  info.dias[d].arquivos.forEach(f=>{
+   const acc=accounts.find(a=>fileMatches(a,f));
+   if(!acc) loose.push({d,f});
+   else if(!f.ok && !driveFilesFor(acc,d,info).some(x=>x.ok)) pendRows.push({d,f,acc});
+  });
+ });
+ const pendHtml=pendRows.length?pendRows.map(r=>driveFileRow(r.f,`dia ${r.d} · ${esc(r.acc.name)}`)).join(""):'<div class="meta" style="padding:6px 2px">Nenhum PDF sem ok neste mês. ✓</div>';
+ const looseHtml=loose.length?`<div class="hint" style="margin:14px 0 6px">PDFs que não bateram com nenhuma conta (preencha o "Código no Drive" da conta):</div>`+loose.map(r=>driveFileRow(r.f,`dia ${r.d} · código "${esc(r.f.chave)}"`)).join(""):"";
+ return `<div class="drvbox"><div class="drvhead"><div><div class="drvtitle">Extratos no Drive sem ok · ${pendRows.length}</div><div class="hint">Pasta ${esc(info.mesPasta||"do mês")} · só PDFs</div></div><div style="display:flex;gap:10px;align-items:center">${when}${btn}</div></div>${pendHtml}${looseHtml}</div>`;
+}
+
 function render(){
  if(connError){$("root").innerHTML='<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font-family:\'Source Sans 3\',system-ui,sans-serif;color:#7A3030"><div><b>Não foi possível conectar ao banco de dados.</b><br><span style="color:#5E6672;font-size:13px">Verifique sua internet ou a configuração do Firebase (firebaseConfig) no arquivo.</span></div></div>';return}
  if(!data){$("root").innerHTML='<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:\'Source Sans 3\',system-ui,sans-serif;color:#5E6672">Carregando…</div>';return}
@@ -393,7 +493,8 @@ ${headerHtml()}
 <nav class="tabs">${tabsHtml()}</nav>
 <main class="main"><div class="head"><div><div class="eyebrow">Módulo</div><h2 class="title">${esc(co?.name||"")}</h2></div><div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap"><button class="clearmonth" id="clearMonth">🗑 Apagar pendências / Virada de mês</button><div class="total"><small>Total pendente</small><div class="money">${brl(total)}</div></div></div></div>
 <div class="grid">${accounts.map(a=>card(a)).join("")}<div id="newAccount">${newAccount()}</div></div>
-${accounts.length?"":`<p class="empty">Nenhuma conta bancária cadastrada em ${esc(co?.name||"")} ainda.</p>`}</main>
+${accounts.length?"":`<p class="empty">Nenhuma conta bancária cadastrada em ${esc(co?.name||"")} ainda.</p>`}
+${driveCompanyBox(company)}</main>
 </div>${selected?detail(selected):""}`;
  bind();
 }
@@ -413,7 +514,13 @@ function card(a){
  let workDays=Array.from({length:totalDays},(_,i)=>i+1).filter(n=>!off.includes(n));
  let doneCount=workDays.filter(n=>doneDays.includes(n)).length;
  let pendingDaysCount=workDays.length-doneCount;
- return `<div class="card" data-account="${a.id}" draggable="true" role="button" tabindex="0" title="Clique para abrir · arraste para reordenar"><div class="cardtop"><div class="bankicon">🏦</div><div class="cardtop-right">${a.bank?`<span class="banktag">${esc(a.bank)}</span>`:""}<div class="daycircle" title="${doneCount} de ${workDays.length} dias úteis concluídos (${pendingDaysCount} pendente${pendingDaysCount===1?"":"s"})">${doneCount}/${workDays.length}</div></div></div><div class="accountname">${esc(a.name)}</div><div><div class="pending">${brl(total)}</div><div class="label">${ts.length?ts.length+" pendência"+(ts.length>1?"s":""):"sem pendências"}</div></div></div>`
+ let ds=driveSummary(a), drv="";
+ if(ds){
+  if(ds.pend.length) drv=`<div class="drvline pend" title="PDFs sem ok no Drive"><span class="drvdot"></span>Drive: sem ok dia${ds.pend.length>1?"s":""} ${ds.pend.join(", ")}</div>`;
+  else if(ds.ok.length) drv=`<div class="drvline ok"><span class="drvdot"></span>Drive: tudo ok</div>`;
+  else drv=`<div class="drvline none"><span class="drvdot"></span>Drive: nenhum PDF encontrado</div>`;
+ }
+ return `<div class="card" data-account="${a.id}" draggable="true" role="button" tabindex="0" title="Clique para abrir · arraste para reordenar"><div class="cardtop"><div class="bankicon">🏦</div><div class="cardtop-right">${a.bank?`<span class="banktag">${esc(a.bank)}</span>`:""}<div class="daycircle" title="${doneCount} de ${workDays.length} dias úteis concluídos (${pendingDaysCount} pendente${pendingDaysCount===1?"":"s"})">${doneCount}/${workDays.length}</div></div></div><div class="accountname">${esc(a.name)}</div><div><div class="pending">${brl(total)}</div><div class="label">${ts.length?ts.length+" pendência"+(ts.length>1?"s":""):"sem pendências"}</div>${drv}</div></div>`
 }
 function newAccount(){return `<button class="newcard" id="addAccount">＋<span>Nova conta bancária</span></button>`}
 function detail(id){
@@ -423,9 +530,9 @@ function detail(id){
  let pay=scope.filter(t=>t.status==="pendente"&&t.type==="A pagar").reduce((s,t)=>s+Number(t.value||0),0), rec=scope.filter(t=>t.status==="pendente"&&t.type==="A receber").reduce((s,t)=>s+Number(t.value||0),0), payN=scope.filter(t=>t.status==="pendente"&&t.type==="A pagar").length, recN=scope.filter(t=>t.status==="pendente"&&t.type==="A receber").length, pend=scope.filter(t=>t.status==="pendente").length, done=scope.filter(t=>t.status==="concluida").length;
  let sortedDays=days.slice().sort((x,y)=>x-y);
  let hint=days.length===0?"Resumo geral da conta":(days.length===1?"Resumo do dia "+sortedDays[0]+" (clique no dia de novo para ver o resumo geral)":"Resumo combinado dos dias "+sortedDays.join(", ")+" ("+days.length+" dias selecionados — clique em um dia sem Ctrl para limpar a seleção)");
- return `<div class="overlay" id="overlay"><div class="panel" onclick="event.stopPropagation()"><div class="phead"><button class="icon" id="close">←</button><div class="ptexts"><h3 class="editable" id="editName">${esc(a.name)} ✎</h3><p class="subedit" id="editBank">${esc(a.bank||"adicionar banco")}</p></div><button class="icon danger" id="deleteAccount">🗑</button></div>
+ return `<div class="overlay" id="overlay"><div class="panel" onclick="event.stopPropagation()"><div class="phead"><button class="icon" id="close">←</button><div class="ptexts"><h3 class="editable" id="editName">${esc(a.name)} ✎</h3><p class="subedit" id="editBank">${esc(a.bank||"adicionar banco")}</p><p class="subedit" id="editDriveKey" title="Código que aparece no começo do nome do PDF no Drive (ex.: 130102456). Vários: separe por vírgula.">Código no Drive: ${a.driveKey?esc(a.driveKey):`<i>automático (${esc(accountKeys(a).join(", ")||"nenhum número no nome")})</i>`} ✎</p></div><button class="icon danger" id="deleteAccount">🗑</button></div>
 <div class="hint" style="margin-bottom:8px">${hint}</div>
-<div class="summary"><div><div class="sumlabel">A pagar</div><div class="sumvalue" style="color:#7A3030">${brl(pay)}</div><div class="label">${payN} pendência${payN===1?"":"s"}</div></div><div class="divider"></div><div><div class="sumlabel">A receber</div><div class="sumvalue" style="color:#1C6B4A">${brl(rec)}</div><div class="label">${recN} pendência${recN===1?"":"s"}</div></div><div class="divider"></div><div><div class="sumlabel">Pendências</div><div class="sumvalue">${pend}</div></div><div class="divider"></div><div><div class="sumlabel">Concluídas</div><div class="sumvalue">${done}</div></div></div>
+<div class="summary"><div><div class="sumlabel">A pagar</div><div class="sumvalue" style="color:#7A3030">${brl(pay)}</div><div class="label">${payN} pendência${payN===1?"":"s"}</div></div><div class="divider"></div><div><div class="sumlabel">A receber</div><div class="sumvalue" style="color:#1C6B4A">${brl(rec)}</div><div class="label">${recN} pendência${recN===1?"":"s"}</div></div><div class="divider"></div><div><div class="sumlabel">Pendências</div><div class="sumvalue">${pend}</div></div><div class="divider"></div><div><div class="sumlabel">Concluídas</div><div class="sumvalue">${done}</div></div>${(()=>{const s=driveSummary(a);if(!s)return "";return `<div class="divider"></div><div title="Verificado ${esc(driveAgo())}"><div class="sumlabel">Drive sem ok</div><div class="sumvalue" style="color:${s.pend.length?"#7A3030":"#1C6B4A"}">${s.pend.length}</div><div class="label">${s.pend.length?"dia"+(s.pend.length>1?"s":"")+" "+s.pend.join(", "):(s.ok.length?"tudo ok":"nenhum PDF")}</div></div>`})()}</div>
 <div class="calhead"><div><div class="caltitle">Pendências por dia</div></div><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><div class="daysStepper" title="Ajustar quantos dias este mês tem (28 a 31)"><button id="removeDayMonth" ${totalDays<=28?"disabled":""}>－</button><span>${totalDays} dias no mês</span><button id="addDayMonth" ${totalDays>=31?"disabled":""}>＋</button></div><button class="add" id="newTask">＋ Nova pendência</button></div></div>
 <div class="days">${Array.from({length:totalDays},(_,i)=>i+1).map(n=>dayBox(n,ts,days,offDays,doneDays)).join("")}</div>
 ${days.length?dayPanel(days,ts,offDays,doneDays):""}<div id="taskForm"></div></div></div>`
@@ -460,6 +567,8 @@ function dayBox(n,ts,days,offDays,doneDays){
      off=offDays.includes(n), fin=doneDays.includes(n),
      p=x.some(t=>t.type==="A pagar"), r=x.some(t=>t.type==="A receber");
  let cls=fin?"daydone":(off?"dayoff":(any?"":"noactivity"));
+ let acc=data.accounts.find(z=>z.id===selected), drv=acc?driveDayStatus(acc,n):null;
+ if(drv) cls+=drv==="ok"?" drvok":" drvpend";
  let tag=fin?(off?"✓ Folga":"✓ Concluído"):(off?"Folga":"");
  return `<button class="day ${days.includes(n)?"sel":""} ${cls}" data-day="${n}"><span class="daynum">${n}</span>${x.length?`<span class="count">${x.length}</span>`:""}<div class="dots">${p?'<span class="dot pay"></span>':""}${r?'<span class="dot receive"></span>':""}</div>${tag?`<span class="daytag">${tag}</span>`:""}</button>`
 }
@@ -471,7 +580,13 @@ function dayPanel(days,ts,offDays,doneDays){
  let title=days.length>1?"Dias "+sortedDays.join(", "):"Dia "+sortedDays[0];
  let daysAttr=esc(JSON.stringify(days));
  let multi=days.length>1;
- return `<div class="selected"><div class="selhead"><div><div class="seltitle">${title}</div><div class="meta">${x.length} registro(s)${multi?" · "+days.length+" dias selecionados":""}</div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="addday ${allDone?"on":""}" id="toggleDone" data-days="${daysAttr}">${allDone?"✓ Concluído":(multi?"Marcar dias como concluídos":"Marcar dia como concluído")}</button><button class="addday ${allOff?"on":""}" id="toggleOff" data-days="${daysAttr}">${allOff?"✓ Fim de semana/feriado":(multi?"Marcar como fim de semana/feriado":"Marcar fim de semana/feriado")}</button><button class="addday" id="addDay">＋ Registrar pendência ${multi?"nestes dias":"neste dia"}</button></div></div>${x.length?x.sort((a,b)=>dayOf(a)-dayOf(b)||(a.status===b.status?0:a.status==="pendente"?-1:1)).map(t=>task(t,multi)).join(""):'<div class="meta" style="padding:18px;text-align:center">Nenhuma pendência registrada.</div>'}</div>`
+ return `<div class="selected"><div class="selhead"><div><div class="seltitle">${title}</div><div class="meta">${x.length} registro(s)${multi?" · "+days.length+" dias selecionados":""}</div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="addday ${allDone?"on":""}" id="toggleDone" data-days="${daysAttr}">${allDone?"✓ Concluído":(multi?"Marcar dias como concluídos":"Marcar dia como concluído")}</button><button class="addday ${allOff?"on":""}" id="toggleOff" data-days="${daysAttr}">${allOff?"✓ Fim de semana/feriado":(multi?"Marcar como fim de semana/feriado":"Marcar fim de semana/feriado")}</button><button class="addday" id="addDay">＋ Registrar pendência ${multi?"nestes dias":"neste dia"}</button></div></div>${x.length?x.sort((a,b)=>dayOf(a)-dayOf(b)||(a.status===b.status?0:a.status==="pendente"?-1:1)).map(t=>task(t,multi)).join(""):'<div class="meta" style="padding:18px;text-align:center">Nenhuma pendência registrada.</div>'}${dayDriveHtml(sortedDays)}</div>`
+}
+function dayDriveHtml(days){
+ const a=data.accounts.find(z=>z.id===selected); if(!a||!driveCompanyInfo(a.companyId))return "";
+ const rows=[];
+ days.forEach(d=>{(driveFilesFor(a,d)||[]).forEach(f=>rows.push(driveFileRow(f,(days.length>1?"dia "+d+" · ":"")+esc(f.obs||""))))});
+ return `<div class="hint" style="margin:14px 0 6px">No Drive (verificado ${esc(driveAgo())})</div>`+(rows.length?rows.join(""):'<div class="meta" style="padding:4px 2px">Nenhum PDF desta conta na pasta do dia.</div>');
 }
 function task(t,showDay){let done=t.status==="concluida";let resp=(t.responsaveis||[]).map(id=>data.users.find(u=>u.id===id)).filter(Boolean);let dayLabel=showDay?`dia ${dayOf(t)} · `:"";return `<div class="task" data-taskrow="${t.id}"><button class="check ${done?"done":""}" data-toggle="${t.id}">${done?"✓":""}</button><div class="taskbody"><div class="desc ${done?"done":""}">${esc(t.description)}</div><div class="taskmeta">${dayLabel}por ${esc(t.createdBy)} · <span style="color:${t.type==="A receber"?"#1C6B4A":"#7A3030"}">${esc(t.type||"A pagar")}</span>${resp.length?" · responsáveis: "+resp.map(u=>esc(u.name)).join(", "):""}${t.observacao?" · 📝":""}</div></div><div class="taskval" style="${done?"color:#5E6672":""}">${brl(t.value)}</div><button class="trash" data-edit="${t.id}" title="Editar">✎</button><button class="trash" data-delete="${t.id}" title="Excluir">🗑</button></div>`}
 function respChecksHtml(selectedIds){selectedIds=selectedIds||[];return data.users.length?data.users.map(u=>`<label class="respitem"><input type="checkbox" value="${u.id}" ${selectedIds.includes(u.id)?"checked":""}> ${esc(u.name)}</label>`).join(""):'<span class="hint">Nenhum usuário cadastrado</span>'}
@@ -864,6 +979,8 @@ function bind(){
  $("clearMonth")?.addEventListener("click",()=>{const accs=data.accounts.filter(a=>a.companyId===company);if(!accs.length)return;const co=data.companies.find(x=>x.id===company);if(confirm("Apagar TODAS as pendências das contas de \""+(co?.name||"")+"\"? Essa ação não pode ser desfeita.")){const ids=accs.map(a=>a.id);data.tasks=data.tasks.filter(t=>!ids.includes(t.accountId));save();render()}});
  $("editName")?.addEventListener("click",()=>editAccount("name"));
  $("editBank")?.addEventListener("click",()=>editAccount("bank"));
+ $("editDriveKey")?.addEventListener("click",()=>editAccount("driveKey"));
+ $("driveRefresh")?.addEventListener("click",driveRefresh);
 }
 /* ---------- Reordenar bancos arrastando ---------- */
 function clearDropMarks(){
@@ -931,7 +1048,7 @@ function bindAccountDrag(){
   });
  }
 }
-function editAccount(field){let a=data.accounts.find(x=>x.id===selected), el=field==="name"?$("editName"):$("editBank"), old=a[field]||"";let inp=document.createElement("input");inp.className="input";inp.value=old;el.replaceWith(inp);inp.focus();inp.select();let done=()=>{a[field]=inp.value.trim();save();render()};inp.onblur=done;inp.onkeydown=e=>{if(e.key==="Enter")done();if(e.key==="Escape")render()}}
+function editAccount(field){let a=data.accounts.find(x=>x.id===selected), el=field==="name"?$("editName"):(field==="bank"?$("editBank"):$("editDriveKey")), old=a[field]||"";let inp=document.createElement("input");inp.className="input";inp.value=old;if(field==="driveKey")inp.placeholder="Código no Drive (ex.: 130102456) — vazio = automático";el.replaceWith(inp);inp.focus();inp.select();let done=()=>{a[field]=inp.value.trim();save();render()};inp.onblur=done;inp.onkeydown=e=>{if(e.key==="Enter")done();if(e.key==="Escape")render()}}
 function addAccount(){let n=$("an").value.trim();if(!n)return;data.accounts.push({id:uid(),companyId:company,name:n,bank:$("ab").value.trim(),doneDays:[]});save();render()}
 render();
 })();
