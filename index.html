@@ -213,25 +213,67 @@ button{cursor:pointer}
 .mybox{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
 
 /* ---------- Verificação no Drive ---------- */
-.drvline{font-size:11px;font-family:'IBM Plex Mono',monospace;margin-top:5px;display:flex;align-items:center;gap:6px}
-.drvline.pend{color:var(--burgundy)}
-.drvline.ok{color:var(--green)}
-.drvline.none{color:var(--ink-soft)}
-.drvdot{width:7px;height:7px;border-radius:50%;background:currentColor;flex:0 0 auto}
+.dchip{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:4px 10px 4px 8px;border-radius:999px;font-size:11.5px;font-weight:600;line-height:1.3;max-width:100%}
+.dchip svg{flex:0 0 auto}
+.dchip.is-pend{background:var(--burgundy-tint);color:var(--burgundy)}
+.dchip.is-ok{background:var(--green-tint);color:var(--green)}
+.dchip.is-none{background:var(--surface-2);color:var(--ink-soft)}
 .day.drvok{border-top:3px solid var(--green)}
 .day.drvpend{border-top:3px solid var(--burgundy)}
-.drvbox{margin-top:26px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow)}
-.drvhead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
-.drvtitle{font-family:'Source Serif 4',Georgia,serif;font-size:17px;font-weight:700;color:var(--navy-deep)}
-.drvrow{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--radius-sm);background:var(--surface-2);margin-bottom:6px;font-size:13px}
-.drvrow a{color:var(--navy);text-decoration:none;font-weight:600}
-.drvrow a:hover{text-decoration:underline}
-.drvtag{font-family:'IBM Plex Mono',monospace;font-size:10px;padding:2px 7px;border-radius:4px;white-space:nowrap}
-.drvtag.pend{background:var(--burgundy-tint);color:var(--burgundy)}
-.drvtag.ok{background:var(--green-tint);color:var(--green)}
-.drvobs{color:var(--ink-soft);font-size:12px}
-.drvbtn{border:1px solid var(--line);background:var(--surface);color:var(--navy);border-radius:var(--radius-sm);padding:7px 12px;font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.02em}
-.drvbtn:hover{border-color:var(--navy);background:var(--navy-tint)}
+
+.dbox{margin-top:30px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);overflow:hidden}
+.dbox-head{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:18px 22px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#FFFFFF,#FBFAF6)}
+.dbox-title{display:flex;align-items:center;gap:13px}
+.dbox-icon{width:38px;height:38px;border-radius:9px;background:var(--navy);color:var(--gold-tint);display:grid;place-items:center;flex:0 0 auto}
+.dbox-h{font-family:'Source Serif 4',Georgia,serif;font-size:18px;font-weight:700;color:var(--navy-deep);display:flex;align-items:center;gap:10px}
+.dbox-count{min-width:24px;height:24px;padding:0 8px;border-radius:999px;background:var(--burgundy);color:#fff;font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;display:inline-grid;place-items:center}
+.dbox-count.zero{background:var(--green)}
+.dbox-sub{font-size:12px;color:var(--ink-soft);margin-top:2px}
+.dbox-side{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.dbox-when{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--ink-soft)}
+.dbox-when i{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px var(--green-tint)}
+.dbtn{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--navy);background:var(--surface);color:var(--navy);border-radius:var(--radius-sm);padding:8px 13px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.02em;transition:background .15s,color .15s}
+.dbtn:hover:not(:disabled){background:var(--navy);color:#fff}
+.dbtn:disabled{opacity:.6;cursor:progress}
+.dgroup{display:grid;grid-template-columns:78px 1fr;border-bottom:1px solid var(--line)}
+.dgroup:last-of-type{border-bottom:0}
+.ddate{padding:16px 0 16px 22px}
+.ddate b{display:block;font-family:'Source Serif 4',Georgia,serif;font-size:28px;line-height:1;color:var(--navy-deep);font-weight:700}
+.ddate span{display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.12em;color:var(--gold);margin-top:5px;text-transform:uppercase;font-weight:600}
+.dlist{padding:6px 22px 6px 0;min-width:0}
+.drow{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px dashed var(--line)}
+.drow:last-child{border-bottom:0}
+.drow.is-ign{opacity:.72}
+.drow-main{flex:1;min-width:0}
+.drow-acc{font-family:'Source Serif 4',Georgia,serif;font-weight:600;font-size:15px;color:var(--ink);line-height:1.25}
+.drow-file{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink-soft);text-decoration:none;margin-top:3px;max-width:100%}
+.drow-file span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drow-file svg{flex:0 0 auto;opacity:.7}
+.drow-file:hover{color:var(--navy)}
+.drow-file:hover span{text-decoration:underline}
+.dobs{flex:0 1 auto;font-size:12px;color:var(--ink-soft);background:var(--surface-2);border-radius:5px;padding:3px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}
+.dpill{flex:0 0 auto;font-family:'IBM Plex Mono',monospace;font-size:10.5px;font-weight:600;letter-spacing:.05em;padding:4px 10px;border-radius:999px;text-transform:uppercase;white-space:nowrap}
+.dpill.is-pend{background:var(--burgundy-tint);color:var(--burgundy)}
+.dpill.is-ok{background:var(--green-tint);color:var(--green)}
+.dpill.is-ign{background:var(--surface);color:var(--ink-soft);border:1px solid var(--line)}
+.dcode{font-family:'IBM Plex Mono',monospace;font-size:11.5px;background:var(--navy-tint);color:var(--navy-deep);padding:1px 7px;border-radius:4px;font-weight:500}
+.dempty{padding:24px 22px;display:flex;align-items:center;gap:12px;color:var(--green);font-weight:600;font-size:14px}
+.dempty span{width:28px;height:28px;border-radius:50%;background:var(--green-tint);display:grid;place-items:center}
+.dmsg{padding:20px 22px;font-size:13.5px;color:var(--ink-soft)}
+.dmsg.err{color:var(--burgundy)}
+.dloose{border-top:1px solid var(--line);background:#FBFAF6}
+.dloose summary{cursor:pointer;padding:13px 22px;font-size:12.5px;color:var(--ink-soft);list-style:none;display:flex;align-items:center;gap:9px;user-select:none}
+.dloose summary::-webkit-details-marker{display:none}
+.dloose summary::before{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .15s}
+.dloose[open] summary::before{transform:rotate(45deg)}
+.dloose summary:hover{color:var(--navy)}
+.dloose .dlist{padding:0 22px 10px 37px}
+.dday{margin-top:16px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:2px 16px 4px}
+.dday-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
+.dday-head b{display:flex;align-items:center;gap:8px;font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--navy-deep)}
+.dday-head span{font-size:11.5px;color:var(--ink-soft)}
+.dday .dmsg{padding:14px 0}
+@media(max-width:640px){.dgroup{grid-template-columns:1fr}.ddate{display:flex;align-items:baseline;gap:8px;padding:14px 22px 0}.ddate b{font-size:22px}.dlist{padding:4px 22px 6px}.dobs{display:none}.dloose .dlist{padding:0 22px 10px}}
 
 @media(max-width:700px){.days{grid-template-columns:repeat(4,minmax(58px,1fr))}.header{padding:14px 18px}.tabs,.main{padding-left:18px;padding-right:18px}.panel{padding:18px}}
 @media(max-width:480px){.days{grid-template-columns:repeat(3,minmax(58px,1fr))}.row{flex-direction:column}.row .value{flex:auto}}
@@ -267,9 +309,13 @@ const driveDocRef = db.collection("controle-contas").doc("drive");
 const OK_HISTORICOS = [];
 /* Contam como SEM OK, mesmo tendo "ok" no nome: */
 const SEM_OK_HISTORICOS = ["pg ok", "pagar ok"];
+/* Contam como resolvidos (concluem o dia), mas não aparecem como pendência.
+   "sem mov" pega: Sem movimentação, Sem movimento!, sem_movimento, Sem Mov. etc. */
+const SEM_MOV_HISTORICOS = ["sem mov"];
 /* Não entram na verificação; só aparecem ao clicar no dia: */
-/* "sem mov" pega: Sem movimentação, Sem movimento!, sem_movimento, Sem Mov. etc. */
-const IGNORAR_HISTORICOS = ["protheus", "sem mov"];
+const IGNORAR_HISTORICOS = ["protheus"];
+/* Marca o dia da conta como concluído sozinho quando todos os PDFs dele estão OK / sem movimento */
+const AUTO_CONCLUIR = true;
 const DRIVE_REFRESH_URL = "https://script.google.com/a/macros/frutasdocemel.com.br/s/AKfycbysaMdqoBV6oqj7NCjEzSEMzjShR5uAShvE1ZZ8dUdrjt73tMVmi14__3jPBmkNjDdn/exec";
 /* ============================================ */
 
@@ -385,7 +431,9 @@ docRef.onSnapshot(snap=>{
  else { data=fresh(); docRef.set(data); }
  connError=false;
  ensureDefaults();
- if(generateRecurringTasks()) save();
+ let changed=generateRecurringTasks();
+ if(applyDriveDone()) changed=true;
+ if(changed) save();
  render();
 }, err=>{
  console.error("Erro de conexão com o Firestore:",err);
@@ -397,17 +445,47 @@ let driveData=null, driveRefreshing=false;
 driveDocRef.onSnapshot(snap=>{
  try{ driveData=snap.exists&&snap.data().json?JSON.parse(snap.data().json):null; }catch(e){ driveData=null; }
  if(driveData&&driveData.empresas){
-  const ok=OK_HISTORICOS.map(normKey).filter(Boolean), semOk=SEM_OK_HISTORICOS.map(normKey).filter(Boolean), ign=IGNORAR_HISTORICOS.map(normKey).filter(Boolean);
+  const ok=OK_HISTORICOS.map(normKey).filter(Boolean), semOk=SEM_OK_HISTORICOS.map(normKey).filter(Boolean), ign=IGNORAR_HISTORICOS.map(normKey).filter(Boolean), mov=SEM_MOV_HISTORICOS.map(normKey).filter(Boolean);
   Object.values(driveData.empresas).forEach(emp=>Object.values(emp.dias||{}).forEach(d=>(d.arquivos||[]).forEach(f=>{
    const n=normKey(f.arquivo);
    f.ignorar=ign.some(t=>n.includes(t));
+   f.semMov=mov.some(t=>n.includes(t));
+   if(f.semMov) f.ok=true;
    if(!f.ok&&ok.some(t=>n.includes(t))) f.ok=true;
    if(semOk.some(t=>n.includes(t))) f.ok=false;
   })));
  }
  driveRefreshing=false;
- if(data) render();
+ if(data){ if(applyDriveDone()) save(); render(); }
 }, err=>console.error("Erro ao ler status do Drive:",err));
+
+/* Conclusão automática pelo Drive.
+   driveAuto: dias que o site marcou sozinho ("AAAA-MM-DD").
+   driveSkip: dias marcados pelo site que alguém desmarcou à mão (não marca de novo). */
+function applyDriveDone(){
+ if(!AUTO_CONCLUIR||!data||!driveData||!driveData.mes)return false;
+ const pre=driveData.mes+"-"; let changed=false;
+ data.accounts.forEach(a=>{
+  const info=driveCompanyInfo(a.companyId); if(!info||!info.dias)return;
+  const co=data.companies.find(c=>c.id===a.companyId), total=(co&&co.totalDays)||31;
+  if(!Array.isArray(a.doneDays))a.doneDays=[];
+  if(!Array.isArray(a.driveAuto))a.driveAuto=[];
+  if(!Array.isArray(a.driveSkip))a.driveSkip=[];
+  Object.keys(info.dias).map(Number).forEach(d=>{
+   if(d<1||d>total)return;
+   const key=pre+String(d).padStart(2,"0"), st=driveDayStatus(a,d,info), isAuto=a.driveAuto.includes(key);
+   if(st==="ok"){
+    if(!isAuto&&!a.doneDays.includes(d)&&!a.driveSkip.includes(key)){a.doneDays.push(d);a.driveAuto.push(key);changed=true}
+   }else if(isAuto){
+    a.driveAuto=a.driveAuto.filter(k=>k!==key);
+    const i=a.doneDays.indexOf(d); if(i>=0)a.doneDays.splice(i,1);
+    changed=true;
+   }
+  });
+ });
+ return changed;
+}
+function isDriveAuto(a,d){return !!(a&&Array.isArray(a.driveAuto)&&driveData&&a.driveAuto.includes(driveData.mes+"-"+String(d).padStart(2,"0")))}
 
 const normKey=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^0-9a-z]/g,"");
 /* Número de conta: igual ao normKey, mas sem os zeros à esquerda (000254 = 254) */
@@ -464,30 +542,54 @@ function driveRefresh(){
  if(!w) alert("O navegador bloqueou a janela da verificação. Permita pop-ups para este site e clique de novo.");
  setTimeout(()=>{if(driveRefreshing){driveRefreshing=false;render()}},90000);
 }
-function driveFileRow(f,extra){
- const tag=f.ignorar?`<span class="drvtag" style="background:var(--surface);color:var(--ink-soft);border:1px solid var(--line)" title="Não entra na verificação">DESCONSIDERADO</span>`:`<span class="drvtag ${f.ok?"ok":"pend"}">${f.ok?"OK":"SEM OK"}</span>`;
- return `<div class="drvrow">${tag}<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.arquivo)}</a>${extra?`<span class="drvobs">${extra}</span>`:""}</div>`;
+const MESES_ABREV=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+const ICO={
+ folder:'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5z"/><path d="M9 13.2l2 2 4-4"/></svg>',
+ check:'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+ alert:'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.6v.01"/></svg>',
+ dash:'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg>',
+ file:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>',
+ refresh:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg>'
+};
+function drivePill(f){
+ if(f.ignorar) return '<span class="dpill is-ign" title="Não entra na verificação">Desconsiderado</span>';
+ if(f.semMov) return '<span class="dpill is-ok" title="Sem movimento: conta como resolvido">Sem mov.</span>';
+ return f.ok?'<span class="dpill is-ok">OK</span>':'<span class="dpill is-pend">Sem ok</span>';
+}
+/* title já vem em HTML (escapado por quem chama) */
+function driveRow(f,title){
+ const obs=(!f.ok&&!f.ignorar&&f.obs)?`<span class="dobs" title="${esc(f.obs)}">${esc(f.obs)}</span>`:"";
+ return `<div class="drow${f.ignorar?" is-ign":""}"><div class="drow-main">${title?`<div class="drow-acc">${title}</div>`:""}<a class="drow-file" href="${esc(f.url)}" target="_blank" rel="noopener" title="Abrir no Drive">${ICO.file}<span>${esc(f.arquivo)}</span></a></div>${obs}${drivePill(f)}</div>`;
+}
+function driveHead(count,sub){
+ const btn=DRIVE_REFRESH_URL?`<button class="dbtn" id="driveRefresh"${driveRefreshing?" disabled":""}>${ICO.refresh}${driveRefreshing?"Verificando…":"Verificar agora"}</button>`:"";
+ const when=(driveData&&driveData.atualizadoEm)?`<span class="dbox-when"><i></i>Verificado ${esc(driveAgo())}</span>`:"";
+ const badge=count===null?"":`<span class="dbox-count${count?"":" zero"}">${count}</span>`;
+ return `<div class="dbox-head"><div class="dbox-title"><div class="dbox-icon">${ICO.folder}</div><div><div class="dbox-h">Extratos sem ok no Drive${badge}</div><div class="dbox-sub">${sub}</div></div></div><div class="dbox-side">${when}${btn}</div></div>`;
 }
 function driveCompanyBox(coId){
  const accounts=data.accounts.filter(a=>a.companyId===coId);
- const btn=DRIVE_REFRESH_URL?`<button class="drvbtn" id="driveRefresh">${driveRefreshing?"Verificando…":"↻ Verificar agora"}</button>`:"";
- if(!driveData) return `<div class="drvbox"><div class="drvhead"><div class="drvtitle">Extratos no Drive</div>${btn}</div><div class="meta">Ainda não há verificação do Drive. Instale o script do Google (Codigo-Apps-Script.gs) para ativar.</div></div>`;
+ if(!driveData) return `<div class="dbox">${driveHead(null,"Google Drive")}<div class="dmsg">Ainda não há verificação do Drive. Instale o script do Google (Codigo-Apps-Script.gs) para ativar.</div></div>`;
  const info=driveCompanyInfo(coId);
- const when=`<span class="meta">Verificado ${esc(driveAgo())}</span>`;
- if(!info) return `<div class="drvbox"><div class="drvhead"><div class="drvtitle">Extratos no Drive</div><div style="display:flex;gap:10px;align-items:center">${when}${btn}</div></div><div class="meta">${driveData.mes!==curYM()?"A última verificação é de outro mês. Aguarde a próxima rodada do script.":"Esta empresa não está configurada no script do Drive."}</div></div>`;
- if(info.erro) return `<div class="drvbox"><div class="drvhead"><div class="drvtitle">Extratos no Drive</div><div style="display:flex;gap:10px;align-items:center">${when}${btn}</div></div><div class="meta" style="color:var(--burgundy)">Erro ao ler a pasta: ${esc(info.erro)}</div></div>`;
- const pendRows=[], loose=[];
+ if(!info) return `<div class="dbox">${driveHead(null,"Google Drive")}<div class="dmsg">${driveData.mes!==curYM()?"A última verificação é de outro mês. Aguarde a próxima rodada do script.":"Esta empresa não está configurada no script do Drive."}</div></div>`;
+ const sub=`Pasta ${esc(info.mesPasta||"do mês")} · somente PDFs`;
+ if(info.erro&&!Object.keys(info.dias||{}).length) return `<div class="dbox">${driveHead(null,sub)}<div class="dmsg err">${esc(info.erro)}</div></div>`;
+ const byDay={}, loose=[]; let n=0;
  Object.keys(info.dias||{}).map(Number).sort((x,y)=>x-y).forEach(d=>{
   info.dias[d].arquivos.forEach(f=>{
    if(f.ignorar) return;
    const acc=accounts.find(a=>fileMatches(a,f));
    if(!acc) loose.push({d,f});
-   else if(!f.ok) pendRows.push({d,f,acc});
+   else if(!f.ok){ (byDay[d]=byDay[d]||[]).push({f,acc}); n++; }
   });
  });
- const pendHtml=pendRows.length?pendRows.map(r=>driveFileRow(r.f,`dia ${r.d} · ${esc(r.acc.name)}`)).join(""):'<div class="meta" style="padding:6px 2px">Nenhum PDF sem ok neste mês. ✓</div>';
- const looseHtml=loose.length?`<div class="hint" style="margin:14px 0 6px">PDFs que não bateram com nenhuma conta (preencha o "Código no Drive" da conta):</div>`+loose.map(r=>driveFileRow(r.f,`dia ${r.d} · código "${esc(r.f.chave)}"`)).join(""):"";
- return `<div class="drvbox"><div class="drvhead"><div><div class="drvtitle">Extratos no Drive sem ok · ${pendRows.length}</div><div class="hint">Pasta ${esc(info.mesPasta||"do mês")} · só PDFs</div></div><div style="display:flex;gap:10px;align-items:center">${when}${btn}</div></div>${pendHtml}${looseHtml}</div>`;
+ const mon=MESES_ABREV[Number(String(driveData.mes).slice(5))-1]||"";
+ const days=Object.keys(byDay).map(Number).sort((x,y)=>x-y);
+ const body=days.length
+  ?days.map(d=>`<div class="dgroup"><div class="ddate"><b>${d}</b><span>${mon}</span></div><div class="dlist">${byDay[d].map(r=>driveRow(r.f,esc(r.acc.name))).join("")}</div></div>`).join("")
+  :`<div class="dempty"><span>${ICO.check}</span>Tudo em dia: nenhum extrato sem ok neste mês.</div>`;
+ const looseHtml=loose.length?`<details class="dloose"><summary>${loose.length} PDF${loose.length>1?"s":""} sem conta correspondente · preencha o “Código no Drive” da conta</summary><div class="dlist">${loose.map(r=>driveRow(r.f,`Dia ${r.d} · código <span class="dcode">${esc(r.f.chave)}</span>`)).join("")}</div></details>`:"";
+ return `<div class="dbox">${driveHead(n,sub)}${body}${looseHtml}</div>`;
 }
 
 function render(){
@@ -548,9 +650,9 @@ function card(a){
  let pendingDaysCount=workDays.length-doneCount;
  let ds=driveSummary(a), drv="";
  if(ds){
-  if(ds.pend.length) drv=`<div class="drvline pend" title="PDFs sem ok no Drive"><span class="drvdot"></span>Drive: sem ok dia${ds.pend.length>1?"s":""} ${ds.pend.join(", ")}</div>`;
-  else if(ds.ok.length) drv=`<div class="drvline ok"><span class="drvdot"></span>Drive: tudo ok</div>`;
-  else drv=`<div class="drvline none"><span class="drvdot"></span>Drive: nenhum PDF encontrado</div>`;
+  if(ds.pend.length) drv=`<span class="dchip is-pend" title="Extratos sem ok no Drive">${ICO.alert}Sem ok no Drive · dia${ds.pend.length>1?"s":""} ${ds.pend.join(", ")}</span>`;
+  else if(ds.ok.length) drv=`<span class="dchip is-ok">${ICO.check}Drive em dia</span>`;
+  else drv=`<span class="dchip is-none">${ICO.dash}Sem extrato no Drive</span>`;
  }
  return `<div class="card" data-account="${a.id}" draggable="true" role="button" tabindex="0" title="Clique para abrir · arraste para reordenar"><div class="cardtop"><div class="bankicon">🏦</div><div class="cardtop-right">${a.bank?`<span class="banktag">${esc(a.bank)}</span>`:""}<div class="daycircle" title="${doneCount} de ${workDays.length} dias úteis concluídos (${pendingDaysCount} pendente${pendingDaysCount===1?"":"s"})">${doneCount}/${workDays.length}</div></div></div><div class="accountname">${esc(a.name)}</div><div><div class="pending">${brl(total)}</div><div class="label">${ts.length?ts.length+" pendência"+(ts.length>1?"s":""):"sem pendências"}</div>${drv}</div></div>`
 }
@@ -601,7 +703,7 @@ function dayBox(n,ts,days,offDays,doneDays){
  let cls=fin?"daydone":(off?"dayoff":(any?"":"noactivity"));
  let acc=data.accounts.find(z=>z.id===selected), drv=acc?driveDayStatus(acc,n):null;
  if(drv) cls+=drv==="ok"?" drvok":" drvpend";
- let tag=fin?(off?"✓ Folga":"✓ Concluído"):(off?"Folga":"");
+ let tag=fin?(off?"✓ Folga":(isDriveAuto(acc,n)?"✓ Concluído · Drive":"✓ Concluído")):(off?"Folga":"");
  return `<button class="day ${days.includes(n)?"sel":""} ${cls}" data-day="${n}"><span class="daynum">${n}</span>${x.length?`<span class="count">${x.length}</span>`:""}<div class="dots">${p?'<span class="dot pay"></span>':""}${r?'<span class="dot receive"></span>':""}</div>${tag?`<span class="daytag">${tag}</span>`:""}</button>`
 }
 function dayPanel(days,ts,offDays,doneDays){
@@ -617,8 +719,8 @@ function dayPanel(days,ts,offDays,doneDays){
 function dayDriveHtml(days){
  const a=data.accounts.find(z=>z.id===selected); if(!a||!driveCompanyInfo(a.companyId))return "";
  const rows=[];
- days.forEach(d=>{(driveFilesFor(a,d)||[]).forEach(f=>rows.push(driveFileRow(f,(days.length>1?"dia "+d+" · ":"")+esc(f.obs||""))))});
- return `<div class="hint" style="margin:14px 0 6px">No Drive (verificado ${esc(driveAgo())})</div>`+(rows.length?rows.join(""):'<div class="meta" style="padding:4px 2px">Nenhum PDF desta conta na pasta do dia.</div>');
+ days.forEach(d=>{(driveFilesFor(a,d)||[]).forEach(f=>rows.push(driveRow(f,days.length>1?"Dia "+d:"")))});
+ return `<div class="dday"><div class="dday-head"><b>${ICO.folder.replace(/width="19" height="19"/,'width="15" height="15"')}Extratos no Drive</b><span>verificado ${esc(driveAgo())}</span></div>${rows.length?rows.join(""):'<div class="dmsg">Nenhum PDF desta conta na pasta do dia.</div>'}</div>`;
 }
 function task(t,showDay){let done=t.status==="concluida";let resp=(t.responsaveis||[]).map(id=>data.users.find(u=>u.id===id)).filter(Boolean);let dayLabel=showDay?`dia ${dayOf(t)} · `:"";return `<div class="task" data-taskrow="${t.id}"><button class="check ${done?"done":""}" data-toggle="${t.id}">${done?"✓":""}</button><div class="taskbody"><div class="desc ${done?"done":""}">${esc(t.description)}</div><div class="taskmeta">${dayLabel}por ${esc(t.createdBy)} · <span style="color:${t.type==="A receber"?"#1C6B4A":"#7A3030"}">${esc(t.type||"A pagar")}</span>${resp.length?" · responsáveis: "+resp.map(u=>esc(u.name)).join(", "):""}${t.observacao?" · 📝":""}</div></div><div class="taskval" style="${done?"color:#5E6672":""}">${brl(t.value)}</div><button class="trash" data-edit="${t.id}" title="Editar">✎</button><button class="trash" data-delete="${t.id}" title="Excluir">🗑</button></div>`}
 function respChecksHtml(selectedIds){selectedIds=selectedIds||[];return data.users.length?data.users.map(u=>`<label class="respitem"><input type="checkbox" value="${u.id}" ${selectedIds.includes(u.id)?"checked":""}> ${esc(u.name)}</label>`).join(""):'<span class="hint">Nenhum usuário cadastrado</span>'}
@@ -997,7 +1099,11 @@ function bind(){
   let days=JSON.parse($("toggleDone").dataset.days||"[]"),done=getDoneDays();
   if(!days.length)return;
   let allDone=days.every(d=>done.includes(d));
-  days.forEach(d=>{let i=done.indexOf(d);if(allDone){if(i>=0)done.splice(i,1)}else{if(i<0)done.push(d)}});
+  let acc=data.accounts.find(z=>z.id===selected);
+  days.forEach(d=>{let i=done.indexOf(d);if(allDone){if(i>=0)done.splice(i,1);
+   /* desmarcado à mão: o Drive não marca de novo este dia */
+   if(acc&&isDriveAuto(acc,d)){const key=driveData.mes+"-"+String(d).padStart(2,"0");acc.driveAuto=acc.driveAuto.filter(k=>k!==key);if(!Array.isArray(acc.driveSkip))acc.driveSkip=[];if(!acc.driveSkip.includes(key))acc.driveSkip.push(key)}
+  }else{if(i<0)done.push(d)}});
   save();refreshDays(days);
  });
  document.querySelectorAll("[data-day]").forEach(b=>b.onclick=(e)=>handleDayClick(Number(b.dataset.day),e));
