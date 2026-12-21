@@ -262,7 +262,7 @@ const docRef = db.collection("controle-contas").doc("dados");
 const driveDocRef = db.collection("controle-contas").doc("drive");
 /* Opcional: URL do Apps Script implantado como App da Web (termina em /exec).
    Deixe vazio para não mostrar o botão "Verificar agora". */
-const DRIVE_REFRESH_URL = "";
+const DRIVE_REFRESH_URL = "https://script.google.com/a/macros/frutasdocemel.com.br/s/AKfycbysaMdqoBV6oqj7NCjEzSEMzjShR5uAShvE1ZZ8dUdrjt73tMVmi14__3jPBmkNjDdn/exec";
 /* ============================================ */
 
 const COLORS=[["#E6EAF1","#152540"],["#F1E7CD","#7A5D1E"],["#E2EEE7","#1C6B4A"],["#F1E1DE","#7A3030"],["#E9E5D8","#4A4636"]];
@@ -432,7 +432,10 @@ function driveAgo(){
 function driveRefresh(){
  if(!DRIVE_REFRESH_URL||driveRefreshing)return;
  driveRefreshing=true; render();
- fetch(DRIVE_REFRESH_URL,{mode:"no-cors"}).catch(()=>{}).finally(()=>setTimeout(()=>{if(driveRefreshing){driveRefreshing=false;render()}},60000));
+ /* Abre numa janelinha para usar o login Google da empresa (uma chamada em segundo plano seria barrada) */
+ const w=window.open(DRIVE_REFRESH_URL,"verificarDrive","width=420,height=260");
+ if(!w) alert("O navegador bloqueou a janela da verificação. Permita pop-ups para este site e clique de novo.");
+ setTimeout(()=>{if(driveRefreshing){driveRefreshing=false;render()}},90000);
 }
 function driveFileRow(f,extra){
  return `<div class="drvrow"><span class="drvtag ${f.ok?"ok":"pend"}">${f.ok?"OK":"SEM OK"}</span><a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.arquivo)}</a>${extra?`<span class="drvobs">${extra}</span>`:""}</div>`;
