@@ -475,10 +475,16 @@ function applyDriveDone(){
    if(d<1||d>total)return;
    const key=pre+String(d).padStart(2,"0"), st=driveDayStatus(a,d,info), isAuto=a.driveAuto.includes(key);
    if(st==="ok"){
-    if(!isAuto&&!a.doneDays.includes(d)&&!a.driveSkip.includes(key)){a.doneDays.push(d);a.driveAuto.push(key);changed=true}
+    if(!isAuto&&!a.doneDays.includes(d)&&!a.driveSkip.includes(key)){
+     a.doneDays.push(d);a.driveAuto.push(key);changed=true;
+     /* conclui também as pendências abertas da conta nesse dia */
+     data.tasks.forEach(t=>{if(t.accountId===a.id&&t.day===key&&t.status==="pendente"){t.status="concluida";t.driveAuto=true}});
+    }
    }else if(isAuto){
     a.driveAuto=a.driveAuto.filter(k=>k!==key);
     const i=a.doneDays.indexOf(d); if(i>=0)a.doneDays.splice(i,1);
+    /* o Drive voltou a ficar sem ok: reabre só as pendências que ele mesmo concluiu */
+    data.tasks.forEach(t=>{if(t.accountId===a.id&&t.day===key&&t.driveAuto){t.status="pendente";delete t.driveAuto}});
     changed=true;
    }
   });
@@ -1011,6 +1017,7 @@ function bindMine(){
   e.stopPropagation();
   const t=data.tasks.find(x=>x.id===b.dataset.minetoggle);if(!t)return;
   t.status=t.status==="pendente"?"concluida":"pendente";
+  delete t.driveAuto;
   save();render();
  }));
  document.querySelectorAll("[data-minekbtoggle]").forEach(b=>b.addEventListener("click",e=>{
@@ -1109,7 +1116,7 @@ function bind(){
  document.querySelectorAll("[data-day]").forEach(b=>b.onclick=(e)=>handleDayClick(Number(b.dataset.day),e));
  $("removeDayMonth")?.addEventListener("click",()=>changeTotalDays(-1));
  $("addDayMonth")?.addEventListener("click",()=>changeTotalDays(1));
- document.querySelectorAll("[data-toggle]").forEach(b=>b.addEventListener("click",e=>{e.stopPropagation();let t=data.tasks.find(t=>t.id===b.dataset.toggle);t.status=t.status==="pendente"?"concluida":"pendente";save();render()}));
+ document.querySelectorAll("[data-toggle]").forEach(b=>b.addEventListener("click",e=>{e.stopPropagation();let t=data.tasks.find(t=>t.id===b.dataset.toggle);t.status=t.status==="pendente"?"concluida":"pendente";delete t.driveAuto;save();render()}));
  document.querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click",e=>{e.stopPropagation();form(selectedDays,b.dataset.edit)}));
  document.querySelectorAll("[data-delete]").forEach(b=>b.addEventListener("click",e=>{e.stopPropagation();data.tasks=data.tasks.filter(t=>t.id!==b.dataset.delete);save();render()}));
  document.querySelectorAll("[data-taskrow]").forEach(el=>el.addEventListener("click",e=>{if(e.target.closest("button"))return;form(selectedDays,el.dataset.taskrow)}));
