@@ -264,11 +264,12 @@ const driveDocRef = db.collection("controle-contas").doc("drive");
    Deixe vazio para não mostrar o botão "Verificar agora". */
 /* Regras pelo nome do PDF (maiúsculas, acentos, espaços e _ não importam) */
 /* Contam como OK: */
-const OK_HISTORICOS = ["sem movimentação", "sem movimento"];
+const OK_HISTORICOS = [];
 /* Contam como SEM OK, mesmo tendo "ok" no nome: */
 const SEM_OK_HISTORICOS = ["pg ok", "pagar ok"];
 /* Não entram na verificação; só aparecem ao clicar no dia: */
-const IGNORAR_HISTORICOS = ["protheus"];
+/* "sem mov" pega: Sem movimentação, Sem movimento!, sem_movimento, Sem Mov. etc. */
+const IGNORAR_HISTORICOS = ["protheus", "sem mov"];
 const DRIVE_REFRESH_URL = "https://script.google.com/a/macros/frutasdocemel.com.br/s/AKfycbysaMdqoBV6oqj7NCjEzSEMzjShR5uAShvE1ZZ8dUdrjt73tMVmi14__3jPBmkNjDdn/exec";
 /* ============================================ */
 
@@ -462,7 +463,7 @@ function driveRefresh(){
  setTimeout(()=>{if(driveRefreshing){driveRefreshing=false;render()}},90000);
 }
 function driveFileRow(f,extra){
- const tag=f.ignorar?`<span class="drvtag" style="background:var(--surface);color:var(--ink-soft);border:1px solid var(--line)">PROTHEUS</span>`:`<span class="drvtag ${f.ok?"ok":"pend"}">${f.ok?"OK":"SEM OK"}</span>`;
+ const tag=f.ignorar?`<span class="drvtag" style="background:var(--surface);color:var(--ink-soft);border:1px solid var(--line)" title="Não entra na verificação">DESCONSIDERADO</span>`:`<span class="drvtag ${f.ok?"ok":"pend"}">${f.ok?"OK":"SEM OK"}</span>`;
  return `<div class="drvrow">${tag}<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.arquivo)}</a>${extra?`<span class="drvobs">${extra}</span>`:""}</div>`;
 }
 function driveCompanyBox(coId){
