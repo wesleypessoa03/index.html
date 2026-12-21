@@ -262,6 +262,8 @@ const docRef = db.collection("controle-contas").doc("dados");
 const driveDocRef = db.collection("controle-contas").doc("drive");
 /* Opcional: URL do Apps Script implantado como App da Web (termina em /exec).
    Deixe vazio para não mostrar o botão "Verificar agora". */
+/* Históricos no nome do PDF que também contam como OK (maiúsculas, acentos, espaços e _ não importam) */
+const OK_HISTORICOS = ["sem movimentação", "sem movimento", "protheus"];
 const DRIVE_REFRESH_URL = "https://script.google.com/a/macros/frutasdocemel.com.br/s/AKfycbysaMdqoBV6oqj7NCjEzSEMzjShR5uAShvE1ZZ8dUdrjt73tMVmi14__3jPBmkNjDdn/exec";
 /* ============================================ */
 
@@ -388,6 +390,12 @@ docRef.onSnapshot(snap=>{
 let driveData=null, driveRefreshing=false;
 driveDocRef.onSnapshot(snap=>{
  try{ driveData=snap.exists&&snap.data().json?JSON.parse(snap.data().json):null; }catch(e){ driveData=null; }
+ if(driveData&&driveData.empresas){
+  const terms=OK_HISTORICOS.map(normKey).filter(Boolean);
+  Object.values(driveData.empresas).forEach(emp=>Object.values(emp.dias||{}).forEach(d=>(d.arquivos||[]).forEach(f=>{
+   if(!f.ok&&terms.some(t=>normKey(f.arquivo).includes(t))) f.ok=true;
+  })));
+ }
  driveRefreshing=false;
  if(data) render();
 }, err=>console.error("Erro ao ler status do Drive:",err));
