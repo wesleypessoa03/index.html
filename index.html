@@ -410,6 +410,8 @@ driveDocRef.onSnapshot(snap=>{
 }, err=>console.error("Erro ao ler status do Drive:",err));
 
 const normKey=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^0-9a-z]/g,"");
+/* Número de conta: igual ao normKey, mas sem os zeros à esquerda (000254 = 254) */
+const acctKey=s=>normKey(s).replace(/^0+(?=.)/,"");
 function curYM(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")}
 function driveCompanyInfo(coId){
  if(!driveData||driveData.mes!==curYM()||!driveData.empresas)return null;
@@ -420,14 +422,14 @@ function driveCompanyInfo(coId){
 }
 /* Códigos da conta usados para achar os PDFs: o campo "Código no Drive" ou os números do nome/banco */
 function accountKeys(a){
- if(a.driveKey&&a.driveKey.trim()) return a.driveKey.split(/[,;\s]+/).map(normKey).filter(Boolean);
+ if(a.driveKey&&a.driveKey.trim()) return a.driveKey.split(/[,;\s]+/).map(acctKey).filter(Boolean);
  const toks=(String(a.name||"")+" "+String(a.bank||"")).match(/[0-9][0-9a-z\-]*/gi)||[];
- return toks.map(normKey).filter(Boolean);
+ return toks.map(acctKey).filter(Boolean);
 }
 /* Bate pelo código exato; se nenhuma conta da empresa bater exato, aceita o código do PDF
    com o dígito verificador no final (ex.: PDF 130053022 → conta 13005302) */
-function fileMatchesExact(a,f){return accountKeys(a).includes(normKey(f.chave))}
-function fileMatchesNoDigit(a,f){const k=normKey(f.chave);return k.length>3&&accountKeys(a).includes(k.slice(0,-1))}
+function fileMatchesExact(a,f){return accountKeys(a).includes(acctKey(f.chave))}
+function fileMatchesNoDigit(a,f){const k=acctKey(f.chave);return k.length>3&&accountKeys(a).includes(k.slice(0,-1))}
 function fileMatches(a,f){
  if(fileMatchesExact(a,f))return true;
  if(!fileMatchesNoDigit(a,f))return false;
